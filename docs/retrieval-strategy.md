@@ -1,0 +1,93 @@
+# Retrieval Strategy
+
+## Query Types
+
+### 1. Semantic memory lookup
+
+Example:
+
+- "what did I learn about Spotlight embeddings?"
+
+Primary signals:
+
+- our own embedding similarity
+- `_kMDItemPrimaryTextEmbedding` when available
+- recency
+- project path overlap
+
+### 2. Provenance lookup
+
+Example:
+
+- "where did this file come from?"
+
+Primary signals:
+
+- `kMDItemWhereFroms`
+- quarantine xattrs
+- file path
+
+### 3. Location-aware lookup
+
+Example:
+
+- "show memories related to Boulder photos"
+
+Primary signals:
+
+- `kMDItemLatitude`
+- `kMDItemLongitude`
+- named location
+- related note or project entities
+
+### 4. Recent work lookup
+
+Example:
+
+- "what was I working on this week?"
+
+Primary signals:
+
+- modification date
+- last used date
+- use count
+- current project path
+
+## Ranking Formula
+
+Start simple:
+
+```text
+score =
+  0.40 * semantic_similarity +
+  0.20 * recency_score +
+  0.15 * use_count_score +
+  0.10 * project_proximity +
+  0.10 * provenance_or_location_match +
+  0.05 * metadata_bonus
+```
+
+`metadata_bonus` can include:
+
+- screenshot match
+- same acquisition device
+- same download source
+- same content type
+
+## Retrieval Rule
+
+Never let a private Spotlight field be required for a hit.
+
+A file or memory should still rank if:
+
+- our own embedding exists
+- the textual content matches
+- recency and usage signals are strong
+
+## MVP
+
+1. store durable memory rows in SQLite
+2. optionally attach Spotlight metadata for source files
+3. rank with recency, use count, provenance, and location
+4. add our own embedding provider later
+

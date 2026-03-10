@@ -1,0 +1,95 @@
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+
+from .db import DEFAULT_DB_PATH, add_memory, init_db, list_memories, upsert_feature
+from .ranking import CandidateScore, final_score, path_proximity
+from .spotlight import encode_feature_map, extract_features
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(prog="spotlight-memory")
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    init_cmd = sub.add_parser("init-db", help="Create the local SQLite memory database")
+    init_cmd.add_argument("--db", type=Path, default=DEFAULT_DB_PATH)
+
+    add_cmd = sub.add_parser("add-memory", help="Insert a durable memory row")
+    add_cmd.add_argument("--title", required=True)
+    add_cmd.add_argument("--content", required=True)
+    add_cmd.add_argument("--source-path")
+    add_cmd.add_argument("--source-type", default="manual")
+    add_cmd.add_argument("--db", type=Path, default=DEFAULT_DB_PATH)
+
+    list_cmd = sub.add_parser("list-memories", help="List recent memory rows")
+    list_cmd.add_argument("--db", type=Path, default=DEFAULT_DB_PATH)
+    list_cmd.add_argument("--limit", type=int, default=20)
+
+    enrich_cmd = sub.add_parser("enrich-file", help="Inspect Spotlight metadata for a file")
+    enrich_cmd.add_argument("--path", required=True)
+    enrich_cmd.add_argument("--memory-id", type=int)
+    enrich_cmd.add_argument("--db", type=Path, default=DEFAULT_DB_PATH)
+
+    rank_cmd = sub.add_parser("rank-demo", help="Run a demo score composition")
+    rank_cmd.add_argument("--candidate-path")
+    rank_cmd.add_argument("--current-project")
+    rank_cmd.add_argument("--semantic", type=float, default=0.0)
+    rank_cmd.add_argument("--recency", type=float, default=0.0)
+    rank_cmd.add_argument("--use-count", type=float, default=0.0)
+    rank_cmd.add_argument("--provloc", type=float, default=0.0)
+    rank_cmd.add_argument("--bonus", type=float, default=0.0)
+
+    return parser
+
+
+def main() -> int:
+    parser = build_parser()
+    args = parser.parse_args()
+
+    if args.command == "init-db":
+        init_db(args.db)
+        print(f"initialized {args.db}")
+        return 0
+
+    if args.command == "add-memory":
+        memory_id = add_memory(
+            title=args.title,
+            content=args.content,
+            source_path=args.source_path,
+            source_type=args.source_type,
+            db_path=args.db,
+        )
+        print(memory_id)
+        return 0
+
+    if args.command == "list-memories":
+        rows = list_memories(args.db, limit=args.limit)
+        print(json.dumps([dict(row) for row in rows], indent=2))
+        return 0
+
+    if args.command == "enrich-file":
+        features = extract_features(args.path)
+        encoded = encode_feature_map(features)
+        if args.memory_id is not None:
+            for key, value in encoded.items():
+                upsert_feature(args.memory_id, key, value, db_path=args.db)
+        print(json.dumps({"path": features.path, "features": encoded}, indent=2))
+        return 0
+
+    if args.command == "rank-demo":
+        score = CandidateScore(
+            semantic_similarity=args.semantic,
+            recency_score=args.recency,
+            use_count_score=args.use_count,
+            project_proximity=path_proximity(args.candidate_path, args.current_project),
+            provenance_or_location_match=args.provloc,
+            metadata_bonus=args.bonus,
+        )
+        print(json.dumps({"score": final_score(score)}, indent=2))
+        return 0
+
+    parser.error("unknown command")
+    return 1
+
