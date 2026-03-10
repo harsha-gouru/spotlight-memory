@@ -5,7 +5,8 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
-from .db import upsert_feature, upsert_memory
+from .db import upsert_embedding, upsert_feature, upsert_memory
+from .embeddings import DEFAULT_DIMS, DEFAULT_PROVIDER, embed_text, serialize_vector
 from .spotlight import encode_feature_map, extract_features
 
 
@@ -61,6 +62,15 @@ def ingest_obsidian(
                 source_path=str(path),
                 source_type="obsidian_note",
                 source_hash=digest,
+                db_path=db_path,
+            )
+
+            vector = embed_text(title=title, content=content, dims=DEFAULT_DIMS)
+            upsert_embedding(
+                memory_id=memory_id,
+                provider=DEFAULT_PROVIDER,
+                dims=DEFAULT_DIMS,
+                vector_json=serialize_vector(vector),
                 db_path=db_path,
             )
 

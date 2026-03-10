@@ -89,6 +89,10 @@ PYTHONPATH=src python3 -m spotlight_memory ingest-obsidian \
   --vault-path "/Users/sriharshagouru/Knowledge/Knowledge" \
   --include-substring "/Projects/" \
   --limit 10
+PYTHONPATH=src python3 -m spotlight_memory embed-memories
+PYTHONPATH=src python3 -m spotlight_memory query-memories \
+  --query "spotlight embeddings mediaanalysisd" \
+  --limit 5
 PYTHONPATH=src python3 -m spotlight_memory show-memory --memory-id 2
 ```
 
@@ -100,6 +104,7 @@ PYTHONPATH=src python3 -m spotlight_memory show-memory --memory-id 2
 - `show-memory`
 - `enrich-file`
 - `ingest-obsidian`
+- `embed-memories`
 - `query-memories`
 - `rank-demo`
 
@@ -107,9 +112,19 @@ PYTHONPATH=src python3 -m spotlight_memory show-memory --memory-id 2
 
 When Spotlight metadata access is denied by the execution environment, ingestion still succeeds and stores the durable note plus stable local features such as relative path, folder, and word count. The Spotlight enrichment fields are best-effort and currently degrade to a stored `spotlight_error` feature instead of failing the import.
 
+## Current Embeddings
+
+The repo now ships a dependency-free local embedding baseline:
+
+- provider: `hashed_v1`
+- dimensions: `256`
+- storage: SQLite `memory_embeddings` table
+
+This is a controlled local vector layer, not a substitute for a stronger semantic model. It is mainly there so retrieval is not limited to raw token overlap and so the system has a clean embedding interface we control.
+
 ## Next Build Steps
 
-1. add our own embedding provider and vector cache
-2. ingest Obsidian notes, project journals, and session logs
-3. merge Spotlight enrichment into ranking
+1. replace or augment `hashed_v1` with a stronger embedding provider
+2. ingest project journals and session logs beyond `Projects/`
+3. merge Spotlight enrichment more deeply into ranking
 4. add memory graph edges for projects, people, files, and locations

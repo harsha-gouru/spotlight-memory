@@ -12,8 +12,10 @@ from .db import (
     init_db,
     list_features,
     list_memories,
+    upsert_embedding,
     upsert_feature,
 )
+from .embeddings import DEFAULT_DIMS, DEFAULT_PROVIDER, embed_text, serialize_vector
 from .ingest import ingest_obsidian
 from .ranking import CandidateScore, final_score, path_proximity
 from .retrieval import query_memories
@@ -52,6 +54,10 @@ def build_parser() -> argparse.ArgumentParser:
     ingest_cmd.add_argument("--db", type=Path, default=DEFAULT_DB_PATH)
     ingest_cmd.add_argument("--limit", type=int)
     ingest_cmd.add_argument("--include-substring")
+
+    embed_cmd = sub.add_parser("embed-memories", help="Generate local embeddings for stored memories")
+    embed_cmd.add_argument("--db", type=Path, default=DEFAULT_DB_PATH)
+    embed_cmd.add_argument("--limit", type=int)
 
     query_cmd = sub.add_parser("query-memories", help="Retrieve stored memories for a query")
     query_cmd.add_argument("--query", required=True)
@@ -138,6 +144,24 @@ def main() -> int:
                 indent=2,
             )
         )
+        return 0
+
+    if args.command == "embed-memories":
+        rows = fetch_all_memories(db_path=args.db)
+        if args.limit is not None:
+            rows = rows[: args.limit]
+        count = 0
+        for row in rows:
+            vector = embed_text(title=str(row["title"]), content=str(row["content"]), dims=DEFAULT_DIMS)
+            upsert_embedding(
+                memory_id=int(row["id"]),
+                provider=DEFAULT_PROVIDER,
+                dims=DEFAULT_DIMS,
+                vector_json=serialize_vector(vector),
+                db_path=args.db,
+            )
+            count += 1
+        print(json.dumps({"embedded": count, "provider": DEFAULT_PROVIDER, "dims": DEFAULT_DIMS}, indent=2))
         return 0
 
     if args.command == "query-memories":

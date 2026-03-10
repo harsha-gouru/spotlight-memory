@@ -25,6 +25,16 @@ CREATE TABLE IF NOT EXISTS memory_features (
     PRIMARY KEY (memory_id, feature_key),
     FOREIGN KEY (memory_id) REFERENCES memories(id)
 );
+
+CREATE TABLE IF NOT EXISTS memory_embeddings (
+    memory_id INTEGER NOT NULL,
+    provider TEXT NOT NULL,
+    dims INTEGER NOT NULL,
+    vector_json TEXT NOT NULL,
+    updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (memory_id, provider),
+    FOREIGN KEY (memory_id) REFERENCES memories(id)
+);
 """
 
 MIGRATIONS = (
@@ -201,3 +211,37 @@ def upsert_feature(memory_id: int, key: str, value: str, db_path: Path = DEFAULT
             (memory_id, key, value),
         )
         conn.commit()
+
+
+def upsert_embedding(
+    memory_id: int,
+    provider: str,
+    dims: int,
+    vector_json: str,
+    db_path: Path = DEFAULT_DB_PATH,
+) -> None:
+    init_db(db_path)
+    with connect(db_path) as conn:
+        conn.execute(
+            """
+            INSERT INTO memory_embeddings (memory_id, provider, dims, vector_json)
+            VALUES (?, ?, ?, ?)
+            ON CONFLICT(memory_id, provider)
+            DO UPDATE SET dims = excluded.dims, vector_json = excluded.vector_json, updated_at = CURRENT_TIMESTAMP
+            """,
+            (memory_id, provider, dims, vector_json),
+        )
+        conn.commit()
+
+
+def get_embedding(memory_id: int, provider: str, db_path: Path = DEFAULT_DB_PATH) -> sqlite3.Row | None:
+    init_db(db_path)
+    with connect(db_path) as conn:
+        return conn.execute(
+            """
+            SELECT memory_id, provider, dims, vector_json, updated_at
+            FROM memory_embeddings
+            WHERE memory_id = ? AND provider = ?
+            """,
+            (memory_id, provider),
+        ).fetchone()

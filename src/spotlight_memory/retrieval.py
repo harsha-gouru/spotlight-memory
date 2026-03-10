@@ -4,7 +4,8 @@ import math
 import re
 from dataclasses import dataclass
 
-from .db import feature_map_for_memory
+from .db import feature_map_for_memory, get_embedding
+from .embeddings import DEFAULT_DIMS, DEFAULT_PROVIDER, cosine_similarity, deserialize_vector, embed_text
 from .ranking import CandidateScore, final_score, path_proximity
 
 
@@ -44,6 +45,16 @@ def semantic_overlap_score(query: str, title: str, content: str) -> float:
 
     raw = 2.0 * title_hits + content_hits
     return _bounded(raw, max(2.0, float(len(query_tokens) * 3)))
+
+
+def embedding_similarity(query: str, memory_id: int, db_path) -> float:
+    row = get_embedding(memory_id, DEFAULT_PROVIDER, db_path=db_path)
+    if row is None:
+        return 0.0
+    memory_vector = deserialize_vector(str(row["vector_json"]))
+    query_vector = embed_text(title=query, content=query, dims=DEFAULT_DIMS)
+    similarity = cosine_similarity(query_vector, memory_vector)
+    return max(similarity, 0.0)
 
 
 def recency_from_rank(rank_index: int) -> float:
@@ -91,15 +102,17 @@ def query_memories(
     scored: list[RetrievalResult] = []
     for rank_index, row in enumerate(rows):
         features = feature_map_for_memory(int(row["id"]), db_path=db_path)
+        lexical = semantic_overlap_score(query, str(row["title"]), str(row["content"]))
+        vector = embedding_similarity(query, int(row["id"]), db_path=db_path)
         score = CandidateScore(
-            semantic_similarity=semantic_overlap_score(query, str(row["title"]), str(row["content"])),
+            semantic_similarity=(0.6 * lexical) + (0.4 * vector),
             recency_score=recency_from_rank(rank_index),
             use_count_score=0.0,
             project_proximity=path_proximity(row["source_path"], current_project),
             provenance_or_location_match=0.0,
             metadata_bonus=metadata_bonus(query, features),
         )
-        has_explicit_match = score.semantic_similarity > 0 or score.metadata_bonus > 0
+        has_explicit_match = lexical > 0 or vector > 0 or score.metadata_bonus > 0
         if not has_explicit_match:
             continue
         total = final_score(score)
@@ -113,6 +126,8 @@ def query_memories(
                 score=total,
                 snippet=build_snippet(query, str(row["content"])),
                 breakdown={
+                    "lexical_similarity": lexical,
+                    "embedding_similarity": vector,
                     "semantic_similarity": score.semantic_similarity,
                     "recency_score": score.recency_score,
                     "project_proximity": score.project_proximity,

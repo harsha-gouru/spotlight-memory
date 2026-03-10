@@ -103,10 +103,16 @@ PYTHONPATH=src python3 -m spotlight_memory query-memories \
 
 Current behavior:
 
-- token overlap in title/body drives the primary score
+- token overlap in title/body is combined with a local stored embedding score
 - recency gives a small boost
 - project-path proximity can be injected with `--current-project`
 - path and folder matches add a small metadata bonus
 - weak recency-only matches are filtered out
+
+Current embedding layer:
+
+- provider: `hashed_v1`
+- dimensions: `256`
+- generated locally and stored in SQLite
 
 This is deliberately simple. It is a first retrieval layer over ingested notes, not the final hybrid ranker.
