@@ -7,6 +7,7 @@ from pathlib import Path
 from .db import (
     DEFAULT_DB_PATH,
     add_memory,
+    fetch_all_memories,
     get_memory,
     init_db,
     list_features,
@@ -15,6 +16,7 @@ from .db import (
 )
 from .ingest import ingest_obsidian
 from .ranking import CandidateScore, final_score, path_proximity
+from .retrieval import query_memories
 from .spotlight import encode_feature_map, extract_features
 
 
@@ -50,6 +52,12 @@ def build_parser() -> argparse.ArgumentParser:
     ingest_cmd.add_argument("--db", type=Path, default=DEFAULT_DB_PATH)
     ingest_cmd.add_argument("--limit", type=int)
     ingest_cmd.add_argument("--include-substring")
+
+    query_cmd = sub.add_parser("query-memories", help="Retrieve stored memories for a query")
+    query_cmd.add_argument("--query", required=True)
+    query_cmd.add_argument("--db", type=Path, default=DEFAULT_DB_PATH)
+    query_cmd.add_argument("--current-project")
+    query_cmd.add_argument("--limit", type=int, default=5)
 
     rank_cmd = sub.add_parser("rank-demo", help="Run a demo score composition")
     rank_cmd.add_argument("--candidate-path")
@@ -127,6 +135,33 @@ def main() -> int:
                     "updated": result.updated,
                     "errors": result.errors,
                 },
+                indent=2,
+            )
+        )
+        return 0
+
+    if args.command == "query-memories":
+        rows = fetch_all_memories(db_path=args.db)
+        results = query_memories(
+            query=args.query,
+            rows=rows,
+            db_path=args.db,
+            current_project=args.current_project,
+            limit=args.limit,
+        )
+        print(
+            json.dumps(
+                [
+                    {
+                        "memory_id": result.memory_id,
+                        "title": result.title,
+                        "source_path": result.source_path,
+                        "score": round(result.score, 4),
+                        "snippet": result.snippet,
+                        "breakdown": result.breakdown,
+                    }
+                    for result in results
+                ],
                 indent=2,
             )
         )

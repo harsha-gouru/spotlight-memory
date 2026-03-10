@@ -140,6 +140,20 @@ def list_memories(db_path: Path = DEFAULT_DB_PATH, limit: int = 20) -> list[sqli
         return list(cur.fetchall())
 
 
+def fetch_all_memories(db_path: Path = DEFAULT_DB_PATH) -> list[sqlite3.Row]:
+    init_db(db_path)
+    with connect(db_path) as conn:
+        return list(
+            conn.execute(
+                """
+                SELECT id, title, content, source_path, source_type, source_hash, created_at
+                FROM memories
+                ORDER BY id DESC
+                """
+            ).fetchall()
+        )
+
+
 def get_memory(memory_id: int, db_path: Path = DEFAULT_DB_PATH) -> sqlite3.Row | None:
     init_db(db_path)
     with connect(db_path) as conn:
@@ -167,6 +181,11 @@ def list_features(memory_id: int, db_path: Path = DEFAULT_DB_PATH) -> list[sqlit
                 (memory_id,),
             ).fetchall()
         )
+
+
+def feature_map_for_memory(memory_id: int, db_path: Path = DEFAULT_DB_PATH) -> dict[str, str]:
+    rows = list_features(memory_id, db_path=db_path)
+    return {str(row["feature_key"]): str(row["feature_value"]) for row in rows}
 
 
 def upsert_feature(memory_id: int, key: str, value: str, db_path: Path = DEFAULT_DB_PATH) -> None:

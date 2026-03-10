@@ -100,6 +100,7 @@ PYTHONPATH=src python3 -m spotlight_memory show-memory --memory-id 2
 - `show-memory`
 - `enrich-file`
 - `ingest-obsidian`
+- `query-memories`
 - `rank-demo`
 
 ## Current Caveat
