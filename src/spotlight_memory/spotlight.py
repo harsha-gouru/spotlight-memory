@@ -72,6 +72,8 @@ def extract_features(path: str) -> SpotlightFeatures:
 
 def encode_feature_map(features: SpotlightFeatures) -> dict[str, str]:
     encoded: dict[str, str] = {}
+    if "_error" in features.raw:
+        encoded["spotlight_error"] = str(features.raw["_error"])
     if features.where_froms:
         encoded["where_froms"] = " | ".join(features.where_froms)
     if features.use_count is not None:

@@ -85,7 +85,26 @@ PYTHONPATH=src python3 -m spotlight_memory add-memory \
   --title "Reverse engineered Spotlight text embeddings" \
   --content "Verified _kMDItemPrimaryTextEmbedding on local text files; image embeddings still uncertain."
 PYTHONPATH=src python3 -m spotlight_memory enrich-file --path "/Users/sriharshagouru/Knowledge/Knowledge/Projects/spotlight-mcp.md"
+PYTHONPATH=src python3 -m spotlight_memory ingest-obsidian \
+  --vault-path "/Users/sriharshagouru/Knowledge/Knowledge" \
+  --include-substring "/Projects/" \
+  --limit 10
+PYTHONPATH=src python3 -m spotlight_memory show-memory --memory-id 2
 ```
+
+## Current Commands
+
+- `init-db`
+- `add-memory`
+- `list-memories`
+- `show-memory`
+- `enrich-file`
+- `ingest-obsidian`
+- `rank-demo`
+
+## Current Caveat
+
+When Spotlight metadata access is denied by the execution environment, ingestion still succeeds and stores the durable note plus stable local features such as relative path, folder, and word count. The Spotlight enrichment fields are best-effort and currently degrade to a stored `spotlight_error` feature instead of failing the import.
 
 ## Next Build Steps
 

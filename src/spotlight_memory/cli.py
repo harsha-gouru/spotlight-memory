@@ -4,7 +4,16 @@ import argparse
 import json
 from pathlib import Path
 
-from .db import DEFAULT_DB_PATH, add_memory, init_db, list_memories, upsert_feature
+from .db import (
+    DEFAULT_DB_PATH,
+    add_memory,
+    get_memory,
+    init_db,
+    list_features,
+    list_memories,
+    upsert_feature,
+)
+from .ingest import ingest_obsidian
 from .ranking import CandidateScore, final_score, path_proximity
 from .spotlight import encode_feature_map, extract_features
 
@@ -27,10 +36,20 @@ def build_parser() -> argparse.ArgumentParser:
     list_cmd.add_argument("--db", type=Path, default=DEFAULT_DB_PATH)
     list_cmd.add_argument("--limit", type=int, default=20)
 
+    show_cmd = sub.add_parser("show-memory", help="Show one memory row and its stored features")
+    show_cmd.add_argument("--memory-id", type=int, required=True)
+    show_cmd.add_argument("--db", type=Path, default=DEFAULT_DB_PATH)
+
     enrich_cmd = sub.add_parser("enrich-file", help="Inspect Spotlight metadata for a file")
     enrich_cmd.add_argument("--path", required=True)
     enrich_cmd.add_argument("--memory-id", type=int)
     enrich_cmd.add_argument("--db", type=Path, default=DEFAULT_DB_PATH)
+
+    ingest_cmd = sub.add_parser("ingest-obsidian", help="Ingest markdown notes from an Obsidian vault")
+    ingest_cmd.add_argument("--vault-path", type=Path, required=True)
+    ingest_cmd.add_argument("--db", type=Path, default=DEFAULT_DB_PATH)
+    ingest_cmd.add_argument("--limit", type=int)
+    ingest_cmd.add_argument("--include-substring")
 
     rank_cmd = sub.add_parser("rank-demo", help="Run a demo score composition")
     rank_cmd.add_argument("--candidate-path")
@@ -59,6 +78,7 @@ def main() -> int:
             content=args.content,
             source_path=args.source_path,
             source_type=args.source_type,
+            source_hash=None,
             db_path=args.db,
         )
         print(memory_id)
@@ -69,6 +89,20 @@ def main() -> int:
         print(json.dumps([dict(row) for row in rows], indent=2))
         return 0
 
+    if args.command == "show-memory":
+        row = get_memory(args.memory_id, db_path=args.db)
+        features = list_features(args.memory_id, db_path=args.db)
+        print(
+            json.dumps(
+                {
+                    "memory": dict(row) if row else None,
+                    "features": [dict(feature) for feature in features],
+                },
+                indent=2,
+            )
+        )
+        return 0
+
     if args.command == "enrich-file":
         features = extract_features(args.path)
         encoded = encode_feature_map(features)
@@ -76,6 +110,26 @@ def main() -> int:
             for key, value in encoded.items():
                 upsert_feature(args.memory_id, key, value, db_path=args.db)
         print(json.dumps({"path": features.path, "features": encoded}, indent=2))
+        return 0
+
+    if args.command == "ingest-obsidian":
+        result = ingest_obsidian(
+            vault_path=args.vault_path,
+            db_path=args.db,
+            limit=args.limit,
+            include_substring=args.include_substring,
+        )
+        print(
+            json.dumps(
+                {
+                    "scanned": result.scanned,
+                    "imported": result.imported,
+                    "updated": result.updated,
+                    "errors": result.errors,
+                },
+                indent=2,
+            )
+        )
         return 0
 
     if args.command == "rank-demo":
@@ -92,4 +146,3 @@ def main() -> int:
 
     parser.error("unknown command")
     return 1
-

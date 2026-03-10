@@ -102,3 +102,20 @@ Signals:
 Why this matters:
 
 - makes agents feel like they know the machine, not just the prompt
+
+## 7. Obsidian-As-Backbone Memory
+
+Question:
+
+- what do my existing project notes already say about this topic?
+
+Signals:
+
+- ingested note content from the vault
+- stored relative path and folder
+- Spotlight enrichment when available
+- our own embeddings later
+
+Why this matters:
+
+- gives the system a durable, user-owned memory backbone before any fancy private metadata shows up
