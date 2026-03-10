@@ -95,6 +95,9 @@ PYTHONPATH=src python3 -m spotlight_memory embed-memories
 PYTHONPATH=src python3 -m spotlight_memory query-memories \
   --query "spotlight embeddings mediaanalysisd" \
   --limit 5
+PYTHONPATH=src python3 -m spotlight_memory export-openclaw \
+  --query "spotlight embeddings mediaanalysisd" \
+  --output-path exports/openclaw/spotlight-memory.md
 PYTHONPATH=src python3 -m spotlight_memory show-memory --memory-id 2
 ```
 
@@ -108,6 +111,7 @@ PYTHONPATH=src python3 -m spotlight_memory show-memory --memory-id 2
 - `ingest-obsidian`
 - `embed-memories`
 - `query-memories`
+- `export-openclaw`
 - `rank-demo`
 
 ## Current Caveat
@@ -123,6 +127,38 @@ The repo now ships a dependency-free local embedding baseline:
 - storage: SQLite `memory_embeddings` table
 
 This is a controlled local vector layer, not a substitute for a stronger semantic model. It is mainly there so retrieval is not limited to raw token overlap and so the system has a clean embedding interface we control.
+
+## OpenClaw Sidecar Export
+
+The intended near-term integration with OpenClaw is file-based:
+
+- OpenClaw keeps its native memory model
+- `spotlight-memory` exports a Markdown context pack
+- OpenClaw indexes that file through `memorySearch.extraPaths`
+
+Example:
+
+```bash
+PYTHONPATH=src python3 -m spotlight_memory export-openclaw \
+  --query "what was I working on in spotlight?" \
+  --output-path /Users/sriharshagouru/Developer/spotlight-memory/exports/openclaw/spotlight-memory.md
+```
+
+Then add that export path to OpenClaw:
+
+```json5
+{
+  agents: {
+    defaults: {
+      memorySearch: {
+        extraPaths: [
+          "/Users/sriharshagouru/Developer/spotlight-memory/exports/openclaw"
+        ]
+      }
+    }
+  }
+}
+```
 
 ## Next Build Steps
 

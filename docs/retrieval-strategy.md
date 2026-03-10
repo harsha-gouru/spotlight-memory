@@ -116,3 +116,21 @@ Current embedding layer:
 - generated locally and stored in SQLite
 
 This is deliberately simple. It is a first retrieval layer over ingested notes, not the final hybrid ranker.
+
+## OpenClaw Export Path
+
+The current sidecar integration point for OpenClaw is:
+
+```bash
+PYTHONPATH=src python3 -m spotlight_memory export-openclaw \
+  --query "spotlight embeddings mediaanalysisd" \
+  --output-path exports/openclaw/spotlight-memory.md
+```
+
+This writes a Markdown context pack that:
+
+- keeps the top ranked memories together
+- preserves source paths and score hints
+- gives OpenClaw something indexable through `memorySearch.extraPaths`
+
+This is the preferred short-term bridge because OpenClaw's memory source of truth stays in Markdown while `spotlight-memory` stays free to evolve its own ranking logic.

@@ -126,6 +126,14 @@ Recommended export target:
 - or a directory like:
   - `/Users/sriharshagouru/Developer/spotlight-memory/exports/openclaw/`
 
+Current command:
+
+```bash
+PYTHONPATH=src python3 -m spotlight_memory export-openclaw \
+  --query "spotlight embeddings mediaanalysisd" \
+  --output-path /Users/sriharshagouru/Developer/spotlight-memory/exports/openclaw/spotlight-memory.md
+```
+
 Then point `memorySearch.extraPaths` at that directory.
 
 This is the best near-term path because:
@@ -249,6 +257,5 @@ We do **not** yet have:
 
 - a direct OpenClaw plugin for `spotlight-memory`
 - a direct bridge from OpenClaw into the `spotlight-memory` SQLite store
-- a production export pipeline
 
 Those are the next logical build steps.

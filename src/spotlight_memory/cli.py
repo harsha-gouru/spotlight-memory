@@ -16,6 +16,7 @@ from .db import (
     upsert_feature,
 )
 from .embeddings import DEFAULT_DIMS, DEFAULT_PROVIDER, embed_text, serialize_vector
+from .exporters import DEFAULT_OPENCLAW_EXPORT_PATH, export_openclaw_markdown
 from .ingest import ingest_obsidian
 from .ranking import CandidateScore, final_score, path_proximity
 from .retrieval import query_memories
@@ -64,6 +65,17 @@ def build_parser() -> argparse.ArgumentParser:
     query_cmd.add_argument("--db", type=Path, default=DEFAULT_DB_PATH)
     query_cmd.add_argument("--current-project")
     query_cmd.add_argument("--limit", type=int, default=5)
+
+    export_cmd = sub.add_parser(
+        "export-openclaw",
+        help="Write a Markdown context pack that OpenClaw can index via memorySearch.extraPaths",
+    )
+    export_cmd.add_argument("--db", type=Path, default=DEFAULT_DB_PATH)
+    export_cmd.add_argument("--output-path", type=Path, default=DEFAULT_OPENCLAW_EXPORT_PATH)
+    export_cmd.add_argument("--query")
+    export_cmd.add_argument("--current-project")
+    export_cmd.add_argument("--limit", type=int, default=8)
+    export_cmd.add_argument("--excerpt-chars", type=int, default=900)
 
     rank_cmd = sub.add_parser("rank-demo", help="Run a demo score composition")
     rank_cmd.add_argument("--candidate-path")
@@ -186,6 +198,27 @@ def main() -> int:
                     }
                     for result in results
                 ],
+                indent=2,
+            )
+        )
+        return 0
+
+    if args.command == "export-openclaw":
+        result = export_openclaw_markdown(
+            db_path=args.db,
+            output_path=args.output_path,
+            query=args.query,
+            current_project=args.current_project,
+            limit=args.limit,
+            excerpt_chars=args.excerpt_chars,
+        )
+        print(
+            json.dumps(
+                {
+                    "output_path": str(result.output_path),
+                    "exported": result.exported_count,
+                    "mode": result.mode,
+                },
                 indent=2,
             )
         )
