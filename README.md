@@ -46,6 +46,8 @@ This repo treats memory as a hybrid system:
   Ranking strategy and retrieval flow.
 - `docs/use-cases.md`
   Concrete ways agents can use hybrid memory and Spotlight signals.
+- `docs/openclaw-integration.md`
+  Recommended setup for using this project with OpenClaw without replacing OpenClaw's native memory model.
 - `src/spotlight_memory/`
   Minimal Python scaffold for the local prototype.
 
