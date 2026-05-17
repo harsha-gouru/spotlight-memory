@@ -1,4 +1,6 @@
-# OpenClaw Integration
+# OpenClaw Integration (worked example)
+
+> **Note:** OpenClaw is one specific agent runtime used here as a worked example. The same sidecar pattern — export markdown context, point the agent at a directory — works with any runtime that supports loading external context (Cursor `.cursorrules`, Claude Code memory files, Continue context providers, etc.). Read this for the *pattern*; adapt to your runtime.
 
 This document answers a specific question:
 
@@ -88,7 +90,7 @@ Config shape:
         enabled: true,
         provider: "local",
         extraPaths: [
-          "~/Knowledge/Projects",
+          "~/Obsidian/MyVault/Notes",
           "~/spotlight-memory/docs"
         ],
       },

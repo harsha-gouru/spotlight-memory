@@ -47,7 +47,7 @@ This repo treats memory as a hybrid system:
 - `docs/use-cases.md`
   Concrete ways agents can use hybrid memory and Spotlight signals.
 - `docs/openclaw-integration.md`
-  Recommended setup for using this project with OpenClaw without replacing OpenClaw's native memory model.
+  Example sidecar pattern for plugging `spotlight-memory` into an agent runtime via markdown export. OpenClaw is the runtime used as the worked example; the same pattern applies to any agent that can load external markdown context (Cursor, Claude Code via memory files, Continue, etc.).
 - `src/spotlight_memory/`
   Minimal Python scaffold for the local prototype.
 
@@ -86,10 +86,10 @@ PYTHONPATH=src python3 -m spotlight_memory init-db
 PYTHONPATH=src python3 -m spotlight_memory add-memory \
   --title "Reverse engineered Spotlight text embeddings" \
   --content "Verified _kMDItemPrimaryTextEmbedding on local text files; image embeddings still uncertain."
-PYTHONPATH=src python3 -m spotlight_memory enrich-file --path "~/Knowledge/Projects/spotlight-mcp.md"
+PYTHONPATH=src python3 -m spotlight_memory enrich-file --path "~/Obsidian/MyVault/Notes/example.md"
 PYTHONPATH=src python3 -m spotlight_memory ingest-obsidian \
-  --vault-path "~/Knowledge" \
-  --include-substring "/Projects/" \
+  --vault-path "~/Obsidian/MyVault" \
+  --include-substring "/Notes/" \
   --limit 10
 PYTHONPATH=src python3 -m spotlight_memory embed-memories
 PYTHONPATH=src python3 -m spotlight_memory query-memories \
@@ -128,31 +128,30 @@ The repo now ships a dependency-free local embedding baseline:
 
 This is a controlled local vector layer, not a substitute for a stronger semantic model. It is mainly there so retrieval is not limited to raw token overlap and so the system has a clean embedding interface we control.
 
-## OpenClaw Sidecar Export
+## Sidecar Export (worked example: OpenClaw)
 
-The intended near-term integration with OpenClaw is file-based:
+The intended near-term integration pattern is file-based, so it works with any agent runtime that can load external markdown context. We use OpenClaw as the worked example below; the same approach works for Cursor, Claude Code (via memory files), Continue, or anything else that indexes a directory.
 
-- OpenClaw keeps its native memory model
+- the agent runtime keeps its native memory model
 - `spotlight-memory` exports a Markdown context pack
-- OpenClaw indexes that file through `memorySearch.extraPaths`
+- the agent runtime indexes that file through whatever "extra paths" config it has
 
-Example:
+Example (OpenClaw config shown; for other runtimes substitute the equivalent option):
 
 ```bash
 PYTHONPATH=src python3 -m spotlight_memory export-openclaw \
   --query "what was I working on in spotlight?" \
-  --output-path ~/spotlight-memory/exports/openclaw/spotlight-memory.md
+  --output-path ~/spotlight-memory/exports/agent/spotlight-memory.md
 ```
 
-Then add that export path to OpenClaw:
-
 ```json5
+// OpenClaw config — replace with your runtime's equivalent
 {
   agents: {
     defaults: {
       memorySearch: {
         extraPaths: [
-          "~/spotlight-memory/exports/openclaw"
+          "~/spotlight-memory/exports/agent"
         ]
       }
     }
@@ -160,9 +159,11 @@ Then add that export path to OpenClaw:
 }
 ```
 
+For Claude Code, you would write the export into your project's `CLAUDE.md` or a referenced memory file. For Cursor, into `.cursorrules`. The Markdown the exporter produces is plain — no runtime-specific syntax.
+
 ## Next Build Steps
 
 1. replace or augment `hashed_v1` with a stronger embedding provider
-2. ingest project journals and session logs beyond `Projects/`
+2. ingest project journals and session logs beyond a single folder
 3. merge Spotlight enrichment more deeply into ranking
 4. add memory graph edges for projects, people, files, and locations
