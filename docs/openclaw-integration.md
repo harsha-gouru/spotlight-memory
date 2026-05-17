@@ -88,8 +88,8 @@ Config shape:
         enabled: true,
         provider: "local",
         extraPaths: [
-          "/Users/sriharshagouru/Knowledge/Knowledge/Projects",
-          "/Users/sriharshagouru/Developer/spotlight-memory/docs"
+          "~/Knowledge/Projects",
+          "~/spotlight-memory/docs"
         ],
       },
     },
@@ -124,14 +124,14 @@ Recommended export target:
 
 - `<openclaw-workspace>/memory/imported/spotlight-memory.md`
 - or a directory like:
-  - `/Users/sriharshagouru/Developer/spotlight-memory/exports/openclaw/`
+  - `~/spotlight-memory/exports/openclaw/`
 
 Current command:
 
 ```bash
 PYTHONPATH=src python3 -m spotlight_memory export-openclaw \
   --query "spotlight embeddings mediaanalysisd" \
-  --output-path /Users/sriharshagouru/Developer/spotlight-memory/exports/openclaw/spotlight-memory.md
+  --output-path ~/spotlight-memory/exports/openclaw/spotlight-memory.md
 ```
 
 Then point `memorySearch.extraPaths` at that directory.
@@ -204,7 +204,7 @@ Use this when you want stronger local recall and do not mind a heavier setup.
       paths: [
         {
           name: "spotlight-memory",
-          path: "/Users/sriharshagouru/Developer/spotlight-memory/docs",
+          path: "~/spotlight-memory/docs",
           pattern: "**/*.md"
         }
       ]

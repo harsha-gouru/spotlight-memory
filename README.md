@@ -86,9 +86,9 @@ PYTHONPATH=src python3 -m spotlight_memory init-db
 PYTHONPATH=src python3 -m spotlight_memory add-memory \
   --title "Reverse engineered Spotlight text embeddings" \
   --content "Verified _kMDItemPrimaryTextEmbedding on local text files; image embeddings still uncertain."
-PYTHONPATH=src python3 -m spotlight_memory enrich-file --path "/Users/sriharshagouru/Knowledge/Knowledge/Projects/spotlight-mcp.md"
+PYTHONPATH=src python3 -m spotlight_memory enrich-file --path "~/Knowledge/Projects/spotlight-mcp.md"
 PYTHONPATH=src python3 -m spotlight_memory ingest-obsidian \
-  --vault-path "/Users/sriharshagouru/Knowledge/Knowledge" \
+  --vault-path "~/Knowledge" \
   --include-substring "/Projects/" \
   --limit 10
 PYTHONPATH=src python3 -m spotlight_memory embed-memories
@@ -141,7 +141,7 @@ Example:
 ```bash
 PYTHONPATH=src python3 -m spotlight_memory export-openclaw \
   --query "what was I working on in spotlight?" \
-  --output-path /Users/sriharshagouru/Developer/spotlight-memory/exports/openclaw/spotlight-memory.md
+  --output-path ~/spotlight-memory/exports/openclaw/spotlight-memory.md
 ```
 
 Then add that export path to OpenClaw:
@@ -152,7 +152,7 @@ Then add that export path to OpenClaw:
     defaults: {
       memorySearch: {
         extraPaths: [
-          "/Users/sriharshagouru/Developer/spotlight-memory/exports/openclaw"
+          "~/spotlight-memory/exports/openclaw"
         ]
       }
     }
